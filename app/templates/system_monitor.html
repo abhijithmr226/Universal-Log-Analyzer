@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}System Monitor - Universal Log Analyzer{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2>
+            <i class="bi bi-speedometer2"></i> Real-Time System Monitor
+        </h2>
+        <p class="text-muted">Monitor CPU, Memory, Disk, Network, and Processes in real-time</p>
+    </div>
+</div>
+
+<!-- System Info -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> System Information</h6>
+            </div>
+            <div class="card-body">
+                <div class="row" id="systemInfo">
+                    <div class="col-md-3"><strong>Hostname:</strong> <span id="hostname">Loading...</span></div>
+                    <div class="col-md-3"><strong>Platform:</strong> <span id="platform">Loading...</span></div>
+                    <div class="col-md-3"><strong>Uptime:</strong> <span id="uptime">Loading...</span></div>
+                    <div class="col-md-3"><strong>Processes:</strong> <span id="totalProcesses">Loading...</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resource Monitoring Cards -->
+<div class="row mb-4">
+    <!-- CPU Card -->
+    <div class="col-md-3">
+        <div class="card" id="cpuCard">
+            <div class="card-body text-center">
+                <i class="bi bi-cpu" style="font-size: 2rem; color: #3498db;"></i>
+                <h3 class="mt-2 mb-0" id="cpuUsage">0%</h3>
+                <p class="text-muted mb-0">CPU Usage</p>
+                <small id="cpuCores" class="text-muted">0 cores</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Memory Card -->
+    <div class="col-md-3">
+        <div class="card" id="memoryCard">
+            <div class="card-body text-center">
+                <i class="bi bi-memory" style="font-size: 2rem; color: #9b59b6;"></i>
+                <h3 class="mt-2 mb-0" id="memoryUsage">0%</h3>
+                <p class="text-muted mb-0">Memory Usage</p>
+                <small id="memoryDetails" class="text-muted">0 GB / 0 GB</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Disk Card -->
+    <div class="col-md-3">
+        <div class="card" id="diskCard">
+            <div class="card-body text-center">
+                <i class="bi bi-hdd" style="font-size: 2rem; color: #e74c3c;"></i>
+                <h3 class="mt-2 mb-0" id="diskUsage">0%</h3>
+                <p class="text-muted mb-0">Disk Usage</p>
+                <small id="diskDetails" class="text-muted">0 GB free</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Network Card -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="bi bi-wifi" style="font-size: 2rem; color: #27ae60;"></i>
+                <h3 class="mt-2 mb-0" id="networkConnections">0</h3>
+                <p class="text-muted mb-0">Connections</p>
+                <small id="networkDetails" class="text-muted">0 MB sent/recv</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alerts -->
+<div class="row mb-4" id="alertsContainer" style="display: none;">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0"><i class="bi bi-exclamation-triangle"></i> System Alerts</h6>
+            </div>
+            <div class="card-body p-2" id="alertsList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Disk Usage Details -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-hdd-stack"></i> Disk Partitions</h6>
+            </div>
+            <div class="card-body">
+                <div id="diskList">Loading...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Processes -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-cpu-fill"></i> Top Processes by CPU</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>PID</th>
+                                <th>Name</th>
+                                <th>CPU %</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topCpuProcesses">
+                            <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-memory"></i> Top Processes by Memory</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>PID</th>
+                                <th>Name</th>
+                                <th>Memory %</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topMemoryProcesses">
+                            <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Controls -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <button class="btn btn-success" id="startMonitor" onclick="startMonitoring()">
+                    <i class="bi bi-play-fill"></i> Start Monitoring
+                </button>
+                <button class="btn btn-danger d-none" id="stopMonitor" onclick="stopMonitoring()">
+                    <i class="bi bi-stop-fill"></i> Stop Monitoring
+                </button>
+                <select class="form-select d-inline-block w-auto ms-3" id="refreshRate">
+                    <option value="1000">Refresh: 1 second</option>
+                    <option value="2000" selected>Refresh: 2 seconds</option>
+                    <option value="5000">Refresh: 5 seconds</option>
+                    <option value="10000">Refresh: 10 seconds</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let monitoringInterval = null;
+    let isMonitoring = false;
+
+    function startMonitoring() {
+        isMonitoring = true;
+        document.getElementById('startMonitor').classList.add('d-none');
+        document.getElementById('stopMonitor').classList.remove('d-none');
+        
+        fetchSystemData();
+        const refreshRate = parseInt(document.getElementById('refreshRate').value);
+        monitoringInterval = setInterval(fetchSystemData, refreshRate);
+    }
+
+    function stopMonitoring() {
+        isMonitoring = false;
+        document.getElementById('startMonitor').classList.remove('d-none');
+        document.getElementById('stopMonitor').classList.add('d-none');
+        
+        if (monitoringInterval) {
+            clearInterval(monitoringInterval);
+        }
+    }
+
+    function fetchSystemData() {
+        fetch('/api/system-monitor')
+            .then(response => response.json())
+            .then(data => {
+                updateUI(data);
+            })
+            .catch(error => {
+                console.error('Error fetching system data:', error);
+            });
+    }
+
+    function updateUI(data) {
+        // System Info
+        document.getElementById('hostname').textContent = data.system.hostname || 'N/A';
+        document.getElementById('platform').textContent = data.system.platform || 'N/A';
+        document.getElementById('uptime').textContent = data.system.uptime_hours + ' hours';
+        document.getElementById('totalProcesses').textContent = data.processes.total_processes;
+
+        // CPU
+        const cpuUsage = data.cpu.usage_percent;
+        document.getElementById('cpuUsage').textContent = cpuUsage + '%';
+        document.getElementById('cpuCores').textContent = data.cpu.cores + ' cores @ ' + data.cpu.frequency_mhz + ' MHz';
+        updateCardColor('cpuCard', data.cpu.status);
+
+        // Memory
+        const memUsage = data.memory.percent;
+        document.getElementById('memoryUsage').textContent = memUsage + '%';
+        document.getElementById('memoryDetails').textContent = 
+            data.memory.used_gb + ' GB / ' + data.memory.total_gb + ' GB';
+        updateCardColor('memoryCard', data.memory.status);
+
+        // Disk (first partition)
+        if (data.disk.length > 0) {
+            const mainDisk = data.disk[0];
+            document.getElementById('diskUsage').textContent = mainDisk.percent + '%';
+            document.getElementById('diskDetails').textContent = mainDisk.free_gb + ' GB free';
+            updateCardColor('diskCard', mainDisk.status);
+            
+            // Update disk list
+            updateDiskList(data.disk);
+        }
+
+        // Network
+        document.getElementById('networkConnections').textContent = data.network.connections;
+        document.getElementById('networkDetails').textContent = 
+            data.network.bytes_sent_mb + ' MB ↑ / ' + data.network.bytes_recv_mb + ' MB ↓';
+
+        // Alerts
+        updateAlerts(data.alerts);
+
+        // Processes
+        updateProcesses(data.processes);
+    }
+
+    function updateCardColor(cardId, status) {
+        const card = document.getElementById(cardId);
+        card.classList.remove('border-danger', 'border-warning', 'border-success');
+        
+        if (status === 'critical') {
+            card.classList.add('border-danger');
+        } else if (status === 'warning') {
+            card.classList.add('border-warning');
+        } else {
+            card.classList.add('border-success');
+        }
+    }
+
+    function updateDiskList(disks) {
+        const diskList = document.getElementById('diskList');
+        diskList.innerHTML = '';
+        
+        disks.forEach(disk => {
+            const progressColor = disk.status === 'critical' ? 'danger' : 
+                                 disk.status === 'warning' ? 'warning' : 'success';
+            
+            diskList.innerHTML += `
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>${disk.mountpoint}</strong> (${disk.device})</span>
+                        <span>${disk.used_gb} GB / ${disk.total_gb} GB (${disk.percent}%)</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar bg-${progressColor}" style="width: ${disk.percent}%"></div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function updateAlerts(alerts) {
+        const container = document.getElementById('alertsContainer');
+        const list = document.getElementById('alertsList');
+        
+        if (alerts.length > 0) {
+            container.style.display = 'block';
+            list.innerHTML = '';
+            
+            alerts.forEach(alert => {
+                const alertClass = alert.severity === 'CRITICAL' ? 'danger' : 'warning';
+                list.innerHTML += `
+                    <div class="alert alert-${alertClass} alert-dismissible fade show mb-2" role="alert">
+                        <strong>${alert.type}:</strong> ${alert.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+            });
+        } else {
+            container.style.display = 'none';
+        }
+    }
+
+    function updateProcesses(processes) {
+        // Top CPU
+        const cpuTable = document.getElementById('topCpuProcesses');
+        cpuTable.innerHTML = '';
+        processes.top_cpu.forEach(proc => {
+            cpuTable.innerHTML += `
+                <tr>
+                    <td>${proc.pid}</td>
+                    <td>${proc.name}</td>
+                    <td><span class="badge bg-primary">${proc.cpu_percent}%</span></td>
+                    <td>${proc.status}</td>
+                </tr>
+            `;
+        });
+
+        // Top Memory
+        const memTable = document.getElementById('topMemoryProcesses');
+        memTable.innerHTML = '';
+        processes.top_memory.forEach(proc => {
+            memTable.innerHTML += `
+                <tr>
+                    <td>${proc.pid}</td>
+                    <td>${proc.name}</td>
+                    <td><span class="badge bg-info">${proc.memory_percent}%</span></td>
+                    <td>${proc.status}</td>
+                </tr>
+            `;
+        });
+    }
+
+    // Update refresh rate on change
+    document.getElementById('refreshRate').addEventListener('change', function() {
+        if (isMonitoring) {
+            stopMonitoring();
+            startMonitoring();
+        }
+    });
+
+    // Auto-start monitoring on page load
+    window.addEventListener('load', function() {
+        startMonitoring();
+    });
+</script>
+{% endblock %}

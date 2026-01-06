@@ -1,0 +1,147 @@
+# Kubernetes Deployment for Universal Log Analyzer
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-analyzer
+  namespace: logging
+  labels:
+    app: log-analyzer
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: log-analyzer
+  template:
+    metadata:
+      labels:
+        app: log-analyzer
+        version: v1
+    spec:
+      containers:
+      - name: log-analyzer
+        image: log-analyzer:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5000
+          name: http
+          protocol: TCP
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: ELASTICSEARCH_HOST
+          value: "elasticsearch-service"
+        - name: ELASTICSEARCH_PORT
+          value: "9200"
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: log-analyzer-config
+              key: database_url
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
+        - name: exports
+          mountPath: /app/exports
+        - name: instance
+          mountPath: /app/instance
+      volumes:
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: log-analyzer-uploads-pvc
+      - name: exports
+        persistentVolumeClaim:
+          claimName: log-analyzer-exports-pvc
+      - name: instance
+        persistentVolumeClaim:
+          claimName: log-analyzer-instance-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-analyzer-service
+  namespace: logging
+  labels:
+    app: log-analyzer
+spec:
+  type: LoadBalancer
+  selector:
+    app: log-analyzer
+  ports:
+  - port: 80
+    targetPort: 5000
+    protocol: TCP
+    name: http
+  sessionAffinity: ClientIP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: log-analyzer-config
+  namespace: logging
+data:
+  database_url: "sqlite:////app/instance/logs.db"
+  upload_folder: "/app/uploads"
+  export_folder: "/app/exports"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: log-analyzer-uploads-pvc
+  namespace: logging
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: standard
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: log-analyzer-exports-pvc
+  namespace: logging
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: standard
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: log-analyzer-instance-pvc
+  namespace: logging
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: standard

@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Universal Log Analyzer{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-body text-center py-5">
+                <h1 class="display-4 mb-3">
+                    <i class="bi bi-file-earmark-text"></i> Universal Log Analyzer
+                </h1>
+                <p class="lead mb-4">
+                    Analyze syslog, USB event logs, and network logs with powerful visualization and filtering
+                </p>
+                <a href="{{ url_for('main.upload') }}" class="btn btn-light btn-lg">
+                    <i class="bi bi-cloud-upload"></i> Upload Logs
+                </a>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-light btn-lg ms-2">
+                    <i class="bi bi-graph-up"></i> View Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-5">
+    <div class="col-md-4 mb-4">
+        <div class="stat-card info">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-value">{{ total_files }}</div>
+                    <div class="stat-label">Total Log Files</div>
+                </div>
+                <i class="bi bi-files" style="font-size: 3rem; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="stat-card success">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-value">{{ log_types.get('syslog', 0) + log_types.get('usb', 0) + log_types.get('network', 0) }}</div>
+                    <div class="stat-label">Analyzed Logs</div>
+                </div>
+                <i class="bi bi-check-circle" style="font-size: 3rem; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="stat-card warning">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-value">3</div>
+                    <div class="stat-label">Log Types Supported</div>
+                </div>
+                <i class="bi bi-layers" style="font-size: 3rem; opacity: 0.5;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features -->
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="bi bi-star"></i> Features</h2>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-upload" style="font-size: 3rem; color: #3498db;"></i>
+                <h4 class="mt-3">Multi-Format Upload</h4>
+                <p class="text-muted">
+                    Upload and analyze syslog, USB event logs, and network firewall logs
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up-arrow" style="font-size: 3rem; color: #2ecc71;"></i>
+                <h4 class="mt-3">Visual Analytics</h4>
+                <p class="text-muted">
+                    Interactive charts and graphs for better log insights and trends
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-funnel" style="font-size: 3rem; color: #e74c3c;"></i>
+                <h4 class="mt-3">Advanced Filtering</h4>
+                <p class="text-muted">
+                    Search and filter logs by date, severity, IP address, and more
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-file-earmark-arrow-down" style="font-size: 3rem; color: #f39c12;"></i>
+                <h4 class="mt-3">Export Options</h4>
+                <p class="text-muted">
+                    Export filtered logs to CSV, JSON, or Excel format
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-shield-check" style="font-size: 3rem; color: #9b59b6;"></i>
+                <h4 class="mt-3">Auto Detection</h4>
+                <p class="text-muted">
+                    Automatically detect log type and parse accordingly
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-speedometer2" style="font-size: 3rem; color: #16a085;"></i>
+                <h4 class="mt-3">Fast Processing</h4>
+                <p class="text-muted">
+                    Efficient regex-based parsing for quick log analysis
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Log Type Distribution -->
+{% if log_types %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="bi bi-pie-chart"></i> Log Type Distribution</h2>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5><span class="log-type-badge log-type-syslog">Syslog</span></h5>
+                <h3 class="mt-3">{{ log_types.get('syslog', 0) }} files</h3>
+                <p class="text-muted">System and application logs</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5><span class="log-type-badge log-type-usb">USB Logs</span></h5>
+                <h3 class="mt-3">{{ log_types.get('usb', 0) }} files</h3>
+                <p class="text-muted">USB device events</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5><span class="log-type-badge log-type-network">Network Logs</span></h5>
+                <h3 class="mt-3">{{ log_types.get('network', 0) }} files</h3>
+                <p class="text-muted">Firewall and network events</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Uploads -->
+{% if recent_files %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="bi bi-clock-history"></i> Recent Uploads</h2>
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Type</th>
+                                <th>Entries</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in recent_files %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark-text"></i>
+                                    {{ file.original_filename }}
+                                </td>
+                                <td>
+                                    <span class="log-type-badge log-type-{{ file.log_type }}">
+                                        {{ file.log_type }}
+                                    </span>
+                                </td>
+                                <td>{{ file.total_entries }}</td>
+                                <td>{{ file.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('main.dashboard', file_id=file.id) }}" 
+                                       class="btn btn-sm btn-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> No log files uploaded yet.
+            <a href="{{ url_for('main.upload') }}" class="alert-link">Upload your first log file</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

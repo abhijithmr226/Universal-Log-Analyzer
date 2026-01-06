@@ -1,0 +1,8 @@
+# Namespace for Log Analyzer
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+  labels:
+    name: logging
+    environment: production

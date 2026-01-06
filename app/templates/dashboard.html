@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Universal Log Analyzer{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2>
+            <i class="bi bi-graph-up"></i> Log Analysis Dashboard
+        </h2>
+    </div>
+</div>
+
+<!-- File Selector -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Select Log File:</strong></label>
+                        <select class="form-select" id="fileSelector" onchange="location.href='{{ url_for('main.dashboard') }}/' + this.value">
+                            {% for file in all_files %}
+                            <option value="{{ file.id }}" {% if file.id == selected_file.id %}selected{% endif %}>
+                                {{ file.original_filename }} ({{ file.log_type }}) - {{ file.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 text-end mt-3 mt-md-0">
+                        <span class="log-type-badge log-type-{{ selected_file.log_type }}">
+                            {{ selected_file.log_type.upper() }}
+                        </span>
+                        <a href="{{ url_for('main.export', file_id=selected_file.id) }}" 
+                           class="btn btn-success ms-2">
+                            <i class="bi bi-download"></i> Export
+                        </a>
+                        <form method="POST" 
+                              action="{{ url_for('main.delete_file', file_id=selected_file.id) }}" 
+                              style="display: inline;"
+                              onsubmit="return confirm('Are you sure you want to delete this file?')">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card info">
+            <div class="stat-value">{{ total_logs }}</div>
+            <div class="stat-label">Total Entries</div>
+        </div>
+    </div>
+    
+    {% if log_type == 'syslog' %}
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%);">
+            <div class="stat-value">{{ stats.get('error_count', 0) }}</div>
+            <div class="stat-label">Errors</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card warning">
+            <div class="stat-value">{{ stats.get('warning_count', 0) }}</div>
+            <div class="stat-label">Warnings</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card success">
+            <div class="stat-value">{{ stats.get('unique_services', 0) }}</div>
+            <div class="stat-label">Unique Services</div>
+        </div>
+    </div>
+    
+    {% elif log_type == 'usb' %}
+    <div class="col-md-3 mb-3">
+        <div class="stat-card success">
+            <div class="stat-value">{{ stats.get('connections', 0) }}</div>
+            <div class="stat-label">Connections</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card warning">
+            <div class="stat-value">{{ stats.get('disconnections', 0) }}</div>
+            <div class="stat-label">Disconnections</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card info">
+            <div class="stat-value">{{ stats.get('unique_devices', 0) }}</div>
+            <div class="stat-label">Unique Devices</div>
+        </div>
+    </div>
+    
+    {% elif log_type == 'network' %}
+    <div class="col-md-3 mb-3">
+        <div class="stat-card success">
+            <div class="stat-value">{{ stats.get('allowed_count', 0) }}</div>
+            <div class="stat-label">Allowed</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%);">
+            <div class="stat-value">{{ stats.get('blocked_count', 0) }}</div>
+            <div class="stat-label">Blocked</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card info">
+            <div class="stat-value">{{ stats.get('unique_source_ips', 0) }}</div>
+            <div class="stat-label">Unique IPs</div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Time Range -->
+{% if stats.get('earliest_log') %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="bi bi-clock"></i>
+            <strong>Time Range:</strong> {{ stats.earliest_log }} to {{ stats.latest_log }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts -->
+<div class="row mb-4">
+    {% for chart_name, chart_data in charts.items() %}
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <div id="chart-{{ chart_name }}"></div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Search and Filter -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-funnel"></i> Search & Filter
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="searchForm" class="row g-3">
+                    <input type="hidden" name="file_id" value="{{ selected_file.id }}">
+                    
+                    <div class="col-md-4">
+                        <label class="form-label">Search</label>
+                        <input type="text" class="form-control" name="query" 
+                               placeholder="Search in logs...">
+                    </div>
+                    
+                    {% if log_type == 'syslog' %}
+                    <div class="col-md-3">
+                        <label class="form-label">Severity</label>
+                        <select class="form-select" name="log_level">
+                            <option value="all">All Levels</option>
+                            <option value="emergency">Emergency</option>
+                            <option value="alert">Alert</option>
+                            <option value="critical">Critical</option>
+                            <option value="error">Error</option>
+                            <option value="warning">Warning</option>
+                            <option value="notice">Notice</option>
+                            <option value="info">Info</option>
+                            <option value="debug">Debug</option>
+                        </select>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="col-md-3">
+                        <label class="form-label">Start Date</label>
+                        <input type="date" class="form-control" name="start_date">
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label class="form-label">End Date</label>
+                        <input type="date" class="form-control" name="end_date">
+                    </div>
+                    
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-custom">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Log Entries -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-ul"></i> Log Entries
+                    <span class="badge bg-primary" id="logCount">{{ sample_logs|length }}</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm" id="logTable">
+                        <thead>
+                            <tr>
+                                {% if log_type == 'syslog' %}
+                                <th>Timestamp</th>
+                                <th>Severity</th>
+                                <th>Hostname</th>
+                                <th>Service</th>
+                                <th>Message</th>
+                                
+                                {% elif log_type == 'usb' %}
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Device ID</th>
+                                <th>Vendor</th>
+                                <th>Product</th>
+                                
+                                {% elif log_type == 'network' %}
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Protocol</th>
+                                <th>Source IP</th>
+                                <th>Dest IP</th>
+                                <th>Ports</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody">
+                            {% for log in sample_logs %}
+                            <tr>
+                                {% if log_type == 'syslog' %}
+                                <td class="text-nowrap">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else 'N/A' }}</td>
+                                <td>
+                                    <span class="badge {% if log.severity in ['ERROR', 'CRITICAL', 'EMERGENCY'] %}bg-danger{% elif log.severity == 'WARNING' %}bg-warning{% else %}bg-info{% endif %}">
+                                        {{ log.severity }}
+                                    </span>
+                                </td>
+                                <td>{{ log.hostname }}</td>
+                                <td>{{ log.service }}</td>
+                                <td class="small">{{ log.message[:100] }}{% if log.message|length > 100 %}...{% endif %}</td>
+                                
+                                {% elif log_type == 'usb' %}
+                                <td class="text-nowrap">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else 'N/A' }}</td>
+                                <td>
+                                    <span class="badge {% if log.action == 'CONNECTED' %}bg-success{% else %}bg-warning{% endif %}">
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td class="small">{{ log.device_id }}</td>
+                                <td>{{ log.vendor }}</td>
+                                <td class="small">{{ log.product[:50] }}{% if log.product|length > 50 %}...{% endif %}</td>
+                                
+                                {% elif log_type == 'network' %}
+                                <td class="text-nowrap">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else 'N/A' }}</td>
+                                <td>
+                                    <span class="badge {% if log.action in ['DROP', 'DENY', 'REJECT'] %}bg-danger{% else %}bg-success{% endif %}">
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td>{{ log.protocol }}</td>
+                                <td>{{ log.source_ip }}</td>
+                                <td>{{ log.dest_ip }}</td>
+                                <td class="small">{{ log.source_port }}:{{ log.dest_port }}</td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if total_logs > sample_logs|length %}
+                <div class="alert alert-info mt-3">
+                    Showing {{ sample_logs|length }} of {{ total_logs }} entries. Use search/filter to refine results.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Render Plotly charts
+    {% for chart_name, chart_data in charts.items() %}
+    var chartData{{ loop.index }} = {{ chart_data|safe }};
+    Plotly.newPlot('chart-{{ chart_name }}', chartData{{ loop.index }}.data, chartData{{ loop.index }}.layout);
+    {% endfor %}
+    
+    // Search form handler
+    document.getElementById('searchForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        
+        fetch('{{ url_for('main.search') }}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            updateLogTable(data.logs);
+            document.getElementById('logCount').textContent = data.total;
+        })
+        .catch(error => {
+            console.error('Search error:', error);
+            alert('Error searching logs');
+        });
+    });
+    
+    // Update log table with search results
+    function updateLogTable(logs) {
+        const tbody = document.getElementById('logTableBody');
+        tbody.innerHTML = '';
+        
+        logs.forEach(log => {
+            const row = document.createElement('tr');
+            
+            {% if log_type == 'syslog' %}
+            row.innerHTML = `
+                <td class="text-nowrap">${formatTimestamp(log.timestamp)}</td>
+                <td><span class="badge ${getSeverityClass(log.severity)}">${log.severity}</span></td>
+                <td>${log.hostname}</td>
+                <td>${log.service}</td>
+                <td class="small">${truncate(log.message, 100)}</td>
+            `;
+            {% elif log_type == 'usb' %}
+            row.innerHTML = `
+                <td class="text-nowrap">${formatTimestamp(log.timestamp)}</td>
+                <td><span class="badge ${log.action === 'CONNECTED' ? 'bg-success' : 'bg-warning'}">${log.action}</span></td>
+                <td class="small">${log.device_id}</td>
+                <td>${log.vendor}</td>
+                <td class="small">${truncate(log.product, 50)}</td>
+            `;
+            {% elif log_type == 'network' %}
+            row.innerHTML = `
+                <td class="text-nowrap">${formatTimestamp(log.timestamp)}</td>
+                <td><span class="badge ${['DROP', 'DENY', 'REJECT'].includes(log.action) ? 'bg-danger' : 'bg-success'}">${log.action}</span></td>
+                <td>${log.protocol}</td>
+                <td>${log.source_ip}</td>
+                <td>${log.dest_ip}</td>
+                <td class="small">${log.source_port}:${log.dest_port}</td>
+            `;
+            {% endif %}
+            
+            tbody.appendChild(row);
+        });
+    }
+    
+    // Helper functions
+    function formatTimestamp(ts) {
+        if (!ts) return 'N/A';
+        const date = new Date(ts);
+        return date.toLocaleString();
+    }
+    
+    function truncate(str, len) {
+        return str.length > len ? str.substring(0, len) + '...' : str;
+    }
+    
+    function getSeverityClass(severity) {
+        if (['ERROR', 'CRITICAL', 'EMERGENCY'].includes(severity)) return 'bg-danger';
+        if (severity === 'WARNING') return 'bg-warning';
+        return 'bg-info';
+    }
+    
+    function resetSearch() {
+        document.getElementById('searchForm').reset();
+        location.reload();
+    }
+</script>
+{% endblock %}

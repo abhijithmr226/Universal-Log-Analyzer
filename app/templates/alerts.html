@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Security Alerts - Universal Log Analyzer{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2>
+            <i class="bi bi-shield-exclamation"></i> Security Alerts Dashboard
+        </h2>
+    </div>
+</div>
+
+<!-- File Selector -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <label class="form-label"><strong>Select Log File:</strong></label>
+                        <select class="form-select" id="fileSelector" onchange="location.href='{{ url_for('main.alerts_page') }}/' + this.value">
+                            {% for file in all_files %}
+                            <option value="{{ file.id }}" {% if file.id == selected_file.id %}selected{% endif %}>
+                                {{ file.original_filename }} ({{ file.log_type }}) - {{ file.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 text-end mt-3 mt-md-0">
+                        <a href="{{ url_for('main.dashboard', file_id=selected_file.id) }}" 
+                           class="btn btn-primary">
+                            <i class="bi bi-graph-up"></i> View Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="stat-value">{{ alert_summary.total }}</div>
+            <div class="stat-label">Total Alerts</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #fc4a1a 0%, #f7b733 100%);">
+            <div class="stat-value">{{ alert_summary.critical }}</div>
+            <div class="stat-label">Critical</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="stat-value">{{ alert_summary.high }}</div>
+            <div class="stat-label">High Priority</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card warning">
+            <div class="stat-value">{{ alert_summary.medium }}</div>
+            <div class="stat-label">Medium Priority</div>
+        </div>
+    </div>
+</div>
+
+{% if alerts %}
+<!-- Alert Type Distribution -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-pie-chart"></i> Alert Type Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for alert_type, count in alert_summary.by_type.items() %}
+                    <div class="col-md-4 mb-3">
+                        <div class="alert alert-warning">
+                            <strong>{{ alert_type.replace('_', ' ').title() }}</strong>
+                            <br>
+                            <span class="badge bg-danger">{{ count }} occurrence(s)</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Alerts -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-exclamation-triangle"></i> Recent Alerts
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Severity</th>
+                                <th>Type</th>
+                                <th>Title</th>
+                                <th>Description</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alert in alerts %}
+                            <tr>
+                                <td>
+                                    {% if alert.severity == 'CRITICAL' %}
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-exclamation-circle"></i> CRITICAL
+                                    </span>
+                                    {% elif alert.severity == 'HIGH' %}
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-exclamation-triangle"></i> HIGH
+                                    </span>
+                                    {% elif alert.severity == 'MEDIUM' %}
+                                    <span class="badge bg-info">
+                                        <i class="bi bi-info-circle"></i> MEDIUM
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-dash-circle"></i> LOW
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ alert.type }}</code></td>
+                                <td><strong>{{ alert.title }}</strong></td>
+                                <td class="small">{{ alert.description }}</td>
+                                <td class="text-nowrap small">
+                                    {{ alert.timestamp.strftime('%Y-%m-%d %H:%M:%S') if alert.timestamp else 'N/A' }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Details -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-check"></i> What These Alerts Mean
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Alert Types Explained:</h6>
+                
+                {% if log_type == 'syslog' %}
+                <ul>
+                    <li><strong>Failed Login</strong> - Detected failed authentication attempts (potential brute-force attack)</li>
+                    <li><strong>Critical Error</strong> - System critical errors that need immediate attention</li>
+                    <li><strong>Out of Memory</strong> - System running low on memory resources</li>
+                    <li><strong>Service Failure</strong> - Service crashed or failed to start</li>
+                </ul>
+                {% elif log_type == 'usb' %}
+                <ul>
+                    <li><strong>Unknown USB</strong> - Unrecognized USB device connected (potential security risk)</li>
+                    <li><strong>Rapid USB Activity</strong> - Multiple USB connect/disconnect in short time (possible attack)</li>
+                </ul>
+                {% elif log_type == 'network' %}
+                <ul>
+                    <li><strong>Port Scan</strong> - Potential port scanning detected from an IP address</li>
+                    <li><strong>Suspicious Port</strong> - Access attempt to commonly exploited ports</li>
+                    <li><strong>Repeated Blocks</strong> - Same IP blocked multiple times (potential attack)</li>
+                    <li><strong>External Access</strong> - External IP successfully accessed the system</li>
+                </ul>
+                {% endif %}
+                
+                <hr>
+                
+                <h6>Recommended Actions:</h6>
+                <ul class="small">
+                    <li><strong>CRITICAL</strong> - Immediate investigation and response required</li>
+                    <li><strong>HIGH</strong> - Review and take action within hours</li>
+                    <li><strong>MEDIUM</strong> - Review and assess within 24 hours</li>
+                    <li><strong>LOW</strong> - Monitor and review during regular checks</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- No Alerts -->
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-success text-center">
+            <i class="bi bi-shield-check" style="font-size: 3rem;"></i>
+            <h4 class="mt-3">All Clear!</h4>
+            <p>No security alerts detected in this log file. Your system appears to be operating normally.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Summary Card -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> About Security Alerts</h6>
+                <p class="small text-muted mb-0">
+                    This alert system automatically analyzes log entries for suspicious patterns and security events.
+                    Alerts are generated based on industry-standard security rules and best practices.
+                    Total logs analyzed: <strong>{{ total_logs }}</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

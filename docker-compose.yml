@@ -1,0 +1,106 @@
+version: '3.8'
+
+services:
+  # Elasticsearch for log storage and search
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: log-analyzer-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - log-analyzer-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Logstash for log ingestion and processing
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: log-analyzer-logstash
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml
+      - ./uploads:/usr/share/logstash/logs
+    ports:
+      - "5044:5044"  # Beats input
+      - "9600:9600"  # Logstash monitoring
+      - "5000:5000"  # TCP input
+    environment:
+      - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
+    networks:
+      - log-analyzer-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # Kibana for visualization
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: log-analyzer-kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - xpack.security.enabled=false
+    networks:
+      - log-analyzer-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # Flask Log Analyzer Application
+  log-analyzer-app:
+    build: .
+    container_name: log-analyzer-flask
+    ports:
+      - "8080:5000"
+    environment:
+      - ELASTICSEARCH_HOST=elasticsearch
+      - ELASTICSEARCH_PORT=9200
+      - DATABASE_URL=sqlite:////app/instance/logs.db
+    volumes:
+      - ./instance:/app/instance
+      - ./uploads:/app/uploads
+      - ./exports:/app/exports
+    networks:
+      - log-analyzer-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      logstash:
+        condition: service_started
+
+  # Filebeat for automatic log shipping
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.11.0
+    container_name: log-analyzer-filebeat
+    user: root
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./uploads:/var/log/app
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: filebeat -e -strict.perms=false
+    networks:
+      - log-analyzer-network
+    depends_on:
+      logstash:
+        condition: service_started
+
+networks:
+  log-analyzer-network:
+    driver: bridge
+
+volumes:
+  elasticsearch-data:
+    driver: local

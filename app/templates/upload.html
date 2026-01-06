@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Logs - Universal Log Analyzer{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <h2 class="mb-4">
+            <i class="bi bi-cloud-upload"></i> Upload Log Files
+        </h2>
+        
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="upload-zone mb-4" id="uploadZone">
+                        <i class="bi bi-cloud-upload" style="font-size: 4rem; color: #cbd5e0;"></i>
+                        <h4 class="mt-3">Drag & Drop Log Files Here</h4>
+                        <p class="text-muted">or click to browse</p>
+                        <input type="file" 
+                               name="file" 
+                               id="fileInput" 
+                               class="d-none" 
+                               accept=".log,.txt,.csv"
+                               required>
+                        <button type="button" 
+                                class="btn btn-custom mt-3" 
+                                onclick="document.getElementById('fileInput').click()">
+                            <i class="bi bi-folder"></i> Choose File
+                        </button>
+                    </div>
+                    
+                    <div id="fileInfo" class="alert alert-info d-none">
+                        <strong>Selected file:</strong> <span id="fileName"></span>
+                        <br>
+                        <strong>Size:</strong> <span id="fileSize"></span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="logType" class="form-label">
+                            <i class="bi bi-tag"></i> Log Type
+                        </label>
+                        <select class="form-select" name="log_type" id="logType">
+                            <option value="auto" selected>Auto-detect</option>
+                            <option value="syslog">Syslog</option>
+                            <option value="usb">USB Event Log</option>
+                            <option value="network">Network/Firewall Log</option>
+                        </select>
+                        <small class="form-text text-muted">
+                            The system can automatically detect the log type, or you can specify it manually.
+                        </small>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-custom btn-lg" id="uploadBtn" disabled>
+                            <i class="bi bi-upload"></i> Upload and Analyze
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Supported Formats -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle"></i> Supported Log Formats
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <h6><span class="log-type-badge log-type-syslog">Syslog</span></h6>
+                        <ul class="small mt-2">
+                            <li>Standard syslog format</li>
+                            <li>BSD syslog</li>
+                            <li>Linux system logs</li>
+                            <li>Application logs</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <h6><span class="log-type-badge log-type-usb">USB Logs</span></h6>
+                        <ul class="small mt-2">
+                            <li>USB device events</li>
+                            <li>Windows USB logs</li>
+                            <li>Linux USB logs</li>
+                            <li>Device connect/disconnect</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <h6><span class="log-type-badge log-type-network">Network Logs</span></h6>
+                        <ul class="small mt-2">
+                            <li>Firewall logs</li>
+                            <li>iptables logs</li>
+                            <li>Network traffic logs</li>
+                            <li>ACL logs</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="alert alert-warning mb-0">
+                    <strong><i class="bi bi-exclamation-triangle"></i> Note:</strong>
+                    Maximum file size: 16MB. Supported extensions: .log, .txt, .csv
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sample Logs -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-code"></i> Sample Log Files
+                </h5>
+            </div>
+            <div class="card-body">
+                <p>Don't have log files? Download our sample logs to test the analyzer:</p>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('static', filename='sample_logs/sample_syslog.log') }}" 
+                       class="btn btn-sm btn-outline-primary" download>
+                        <i class="bi bi-download"></i> Sample Syslog
+                    </a>
+                    <a href="{{ url_for('static', filename='sample_logs/sample_usb.log') }}" 
+                       class="btn btn-sm btn-outline-primary" download>
+                        <i class="bi bi-download"></i> Sample USB Log
+                    </a>
+                    <a href="{{ url_for('static', filename='sample_logs/sample_network.log') }}" 
+                       class="btn btn-sm btn-outline-primary" download>
+                        <i class="bi bi-download"></i> Sample Network Log
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const uploadBtn = document.getElementById('uploadBtn');
+    
+    // File input change handler
+    fileInput.addEventListener('change', function(e) {
+        if (this.files && this.files[0]) {
+            const file = this.files[0];
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.classList.remove('d-none');
+            uploadBtn.disabled = false;
+        }
+    });
+    
+    // Drag and drop handlers
+    uploadZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.style.borderColor = '#3498db';
+        this.style.backgroundColor = '#e6f7ff';
+    });
+    
+    uploadZone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.style.borderColor = '#cbd5e0';
+        this.style.backgroundColor = '#f7fafc';
+    });
+    
+    uploadZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.style.borderColor = '#cbd5e0';
+        this.style.backgroundColor = '#f7fafc';
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileInput.dispatchEvent(new Event('change'));
+        }
+    });
+    
+    // Format file size
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+    
+    // Form submission handler
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+        uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Uploading...';
+        uploadBtn.disabled = true;
+    });
+</script>
+{% endblock %}

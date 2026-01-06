@@ -1,0 +1,41 @@
+Jan  5 10:23:15 webserver01 sshd[12345]: Accepted publickey for admin from 192.168.1.100 port 52341 ssh2
+Jan  5 10:23:16 webserver01 systemd[1]: Started Session 1234 of user admin.
+Jan  5 10:24:01 webserver01 CRON[12456]: (root) CMD (   cd / && run-parts --report /etc/cron.hourly)
+Jan  5 10:25:33 webserver01 kernel: [1234567.890123] usb 1-1: new high-speed USB device number 2 using xhci_hcd
+Jan  5 10:26:45 webserver01 apache2[23456]: [error] [client 10.0.0.50] File does not exist: /var/www/html/favicon.ico
+Jan  5 10:27:12 webserver01 postfix/smtpd[34567]: connect from mail.example.com[203.0.113.45]
+Jan  5 10:27:13 webserver01 postfix/smtpd[34567]: disconnect from mail.example.com[203.0.113.45]
+Jan  5 10:28:22 webserver01 systemd[1]: Stopping User Manager for UID 1000...
+Jan  5 10:28:22 webserver01 systemd[1]: Stopped User Manager for UID 1000.
+Jan  5 10:29:05 webserver01 sshd[45678]: Failed password for invalid user test from 192.168.1.150 port 41234 ssh2
+Jan  5 10:29:08 webserver01 sshd[45678]: Connection closed by 192.168.1.150 port 41234 [preauth]
+Jan  5 10:30:00 webserver01 kernel: [1234890.123456] Out of memory: Kill process 9876 (apache2) score 123 or sacrifice child
+Jan  5 10:30:01 webserver01 kernel: [1234890.234567] Killed process 9876 (apache2) total-vm:524288kB, anon-rss:262144kB, file-rss:0kB
+Jan  5 10:31:15 webserver01 mysql[56789]: [Warning] Aborted connection 1234 to db: 'mydb' user: 'appuser' host: 'localhost' (Got an error reading communication packets)
+Jan  5 10:32:45 webserver01 ntpd[11111]: Listen normally on 12 eth0 192.168.1.10:123
+Jan  5 10:33:22 webserver01 systemd[1]: Starting Docker Application Container Engine...
+Jan  5 10:33:25 webserver01 dockerd[22222]: time="2026-01-05T10:33:25.123456789Z" level=info msg="Loading containers: start."
+Jan  5 10:34:10 webserver01 sudo: admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/bin/systemctl restart nginx
+Jan  5 10:34:11 webserver01 systemd[1]: Stopping A high performance web server and a reverse proxy server...
+Jan  5 10:34:12 webserver01 systemd[1]: Stopped A high performance web server and a reverse proxy server.
+Jan  5 10:34:13 webserver01 systemd[1]: Starting A high performance web server and a reverse proxy server...
+Jan  5 10:34:14 webserver01 nginx[33333]: nginx: configuration file /etc/nginx/nginx.conf test is successful
+Jan  5 10:34:15 webserver01 systemd[1]: Started A high performance web server and a reverse proxy server.
+Jan  5 10:35:20 webserver01 NetworkManager[44444]: <info>  [1704447320.1234] device (eth0): carrier: link connected
+Jan  5 10:36:33 webserver01 cron[55555]: (CRON) info (No MTA installed, discarding output)
+Jan  5 10:37:45 webserver01 sshd[66666]: Received disconnect from 192.168.1.100 port 52341:11: disconnected by user
+Jan  5 10:37:45 webserver01 sshd[66666]: Disconnected from user admin 192.168.1.100 port 52341
+Jan  5 10:38:12 webserver01 kernel: [1235678.901234] iptables: IN=eth0 OUT= MAC=aa:bb:cc:dd:ee:ff SRC=203.0.113.99 DST=192.168.1.10 LEN=52 TOS=0x00 PREC=0x00 TTL=112 ID=12345 PROTO=TCP SPT=54321 DPT=22 WINDOW=65535 SYN URGP=0
+Jan  5 10:39:01 webserver01 CRON[77777]: pam_unix(cron:session): session opened for user root by (uid=0)
+Jan  5 10:39:01 webserver01 CRON[77777]: pam_unix(cron:session): session closed for user root
+Jan  5 10:40:15 webserver01 systemd-logind[88888]: New session 5678 of user admin.
+Jan  5 10:41:22 webserver01 apache2[99999]: [warn] [client 10.0.0.75] mod_fcgid: read data timeout in 45 seconds
+Jan  5 10:42:30 webserver01 postfix/cleanup[12121]: 1A2B3C4D5E: message-id=<test@example.com>
+Jan  5 10:43:45 webserver01 postfix/qmgr[23232]: 1A2B3C4D5E: from=<sender@example.com>, size=1234, nrcpt=1 (queue active)
+Jan  5 10:44:12 webserver01 postfix/smtp[34343]: 1A2B3C4D5E: to=<recipient@example.com>, relay=mail.example.com[203.0.113.50]:25, delay=2.5, status=sent (250 OK)
+Jan  5 10:45:00 webserver01 systemd[1]: Starting Clean php session files...
+Jan  5 10:45:01 webserver01 systemd[1]: phpsessionclean.service: Succeeded.
+Jan  5 10:46:33 webserver01 sshd[45454]: error: PAM: authentication error for illegal user hacker from 198.51.100.25
+Jan  5 10:47:22 webserver01 kernel: [1236789.012345] firewall: denied inbound packet: IN=eth0 OUT= SRC=198.51.100.50 DST=192.168.1.10 PROTO=UDP SPT=53 DPT=1234
+Jan  5 10:48:15 webserver01 audit[56565]: USER_AUTH pid=56565 uid=0 auid=1000 msg='op=PAM:authentication acct="admin" exe="/usr/sbin/sshd" hostname=192.168.1.100 res=success'
+Jan  5 10:49:30 webserver01 systemd[1]: Reached target Multi-User System.
